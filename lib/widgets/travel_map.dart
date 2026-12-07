@@ -1,6 +1,7 @@
 import 'package:countries_world_map/countries_world_map.dart';
 import 'package:countries_world_map/data/maps/world_map.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../providers/travel_provider.dart';
 import '../utils/app_theme.dart';
@@ -15,7 +16,6 @@ import '../utils/continents.dart';
 /// Kıta değişince yeni bir harita oluşsun diye kullanırken
 /// key: ValueKey(kıtaAdı) verilmeli.
 class TravelMap extends StatefulWidget {
-  final TravelProvider travelData;
   final String label;
   final Rect focusArea;
   final double height;
@@ -23,7 +23,6 @@ class TravelMap extends StatefulWidget {
 
   const TravelMap({
     super.key,
-    required this.travelData,
     required this.label,
     this.focusArea = Continents.worldArea,
     this.height = 240,
@@ -56,7 +55,9 @@ class _TravelMapState extends State<TravelMap> {
   /// için harita renk değişikliklerinde yeniden çiziliyor.
   Map<String, Color?> _countryColors() {
     final Map<String, Color?> colors = {};
-    for (final saved in widget.travelData.savedCountries) {
+    // Veri Provider'dan okunur; kayıt değişince harita yeniden boyanır.
+    final TravelProvider travel = context.watch<TravelProvider>();
+    for (final saved in travel.savedCountries) {
       colors[saved.country.code.toLowerCase()] =
           saved.isBeen ? AppColors.been : AppColors.wish;
     }

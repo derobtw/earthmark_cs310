@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:provider/provider.dart';
-
-import '../providers/travel_provider.dart';
 import '../screens/continent_map_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/my_countries_screen.dart';
@@ -34,21 +31,12 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    // Harita ekranları henüz veriyi parametreyle alıyor.
-    final TravelProvider travel = context.watch<TravelProvider>();
-
     return Scaffold(
       body: IndexedStack(
         index: _tabIndex,
         children: [
-          HomeScreen(
-            travelData: travel,
-            onTabSelected: _selectTab,
-          ),
-          ContinentMapScreen(
-            travelData: travel,
-            onTabSelected: _selectTab,
-          ),
+          HomeScreen(onTabSelected: _selectTab),
+          ContinentMapScreen(onTabSelected: _selectTab),
           MyCountriesScreen(onTabSelected: _selectTab),
         ],
       ),
