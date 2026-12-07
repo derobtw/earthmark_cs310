@@ -113,7 +113,6 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
             context,
             MaterialPageRoute<void>(
               builder: (context) => CountryDetailsScreen(
-                travelData: context.read<TravelProvider>(),
                 savedCountry: saved,
                 onTabSelected: widget.onTabSelected,
                 openNoteEditor: true,

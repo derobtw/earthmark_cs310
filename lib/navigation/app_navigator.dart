@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../providers/travel_provider.dart';
 import '../models/saved_country.dart';
 import '../screens/country_details_screen.dart';
 import '../screens/country_selection_screen.dart';
@@ -27,7 +26,6 @@ class AppNavigator {
   /// Ülke kartı (Screen 5) → Screen 4. Not ikonu için openNoteEditor: true.
   static void openCountryDetails(
     BuildContext context, {
-    required TravelProvider travelData,
     required SavedCountry savedCountry,
     required void Function(int tabIndex) onTabSelected,
     bool openNoteEditor = false,
@@ -36,7 +34,6 @@ class AppNavigator {
       context,
       MaterialPageRoute<void>(
         builder: (context) => CountryDetailsScreen(
-          travelData: travelData,
           savedCountry: savedCountry,
           onTabSelected: onTabSelected,
           openNoteEditor: openNoteEditor,

@@ -81,4 +81,15 @@ void main() {
     await third.loadForUser('test-user');
     expect(third.totalCount, 0);
   });
+
+  test('Visit date is saved in JSON and read back', () {
+    final SavedCountry saved = SavedCountry(
+      country: spain,
+      status: CountryStatus.been,
+      visitedOn: DateTime(2024, 7, 15),
+    );
+    final SavedCountry? back = SavedCountry.fromJson(saved.toJson());
+    expect(back?.visitedOn, DateTime(2024, 7, 15));
+    expect(SavedCountry.fromJson({'country': spain.toJson()})?.visitedOn, isNull);
+  });
 }

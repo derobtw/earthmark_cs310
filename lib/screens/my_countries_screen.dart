@@ -64,7 +64,6 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
   void _openDetails(SavedCountry saved, {bool openNoteEditor = false}) {
     AppNavigator.openCountryDetails(
       context,
-      travelData: context.read<TravelProvider>(),
       savedCountry: saved,
       onTabSelected: widget.onTabSelected,
       openNoteEditor: openNoteEditor,

@@ -118,6 +118,15 @@ class TravelProvider extends ChangeNotifier {
     await _persist();
   }
 
+  /// Ziyaret tarihini kaydeder; null verilirse tarih silinir.
+  Future<void> updateVisitDate(String code, DateTime? date) async {
+    final SavedCountry? saved = findSaved(code);
+    if (saved == null) return;
+    saved.visitedOn = date;
+    notifyListeners();
+    await _persist();
+  }
+
   // ---------------------------------------------------------------- silme
 
   /// Ülkeyi listeden çıkarır; durumu ve notu birlikte silinir.

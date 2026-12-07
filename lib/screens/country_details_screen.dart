@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../providers/travel_provider.dart';
 import '../models/saved_country.dart';
+import '../providers/travel_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/country_status.dart';
 import '../utils/date_text.dart';
@@ -14,8 +15,8 @@ import '../widgets/remove_country_dialog.dart';
 /// SCREEN 4 · Country Details
 /// Kayıtlı bir ülkenin detayı: fotoğraf, durum (Been/Wish) değiştirme,
 /// kısa not (sadece Been) ve listeden çıkarma.
+/// Veri TravelProvider'dan okunur ve oraya yazılır (→ StorageService → cihaz).
 class CountryDetailsScreen extends StatefulWidget {
-  final TravelProvider travelData;
   final SavedCountry savedCountry;
   final void Function(int tabIndex) onTabSelected;
 
@@ -25,7 +26,6 @@ class CountryDetailsScreen extends StatefulWidget {
 
   const CountryDetailsScreen({
     super.key,
-    required this.travelData,
     required this.savedCountry,
     required this.onTabSelected,
     this.openNoteEditor = false,
@@ -74,11 +74,85 @@ class _CountryDetailsScreenState extends State<CountryDetailsScreen> {
     }
   }
 
-  void _changeStatus(String status) {
+  /// Durum değiştirme (UPDATE). Sonuç SnackBar ile gösterilir.
+  Future<void> _changeStatus(String status) async {
     if (_saved.status == status) return;
-    setState(() {
-      widget.travelData.saveCountry(_saved.country, status);
-    });
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<TravelProvider>().saveCountry(_saved.country, status);
+      messenger.showSnackBar(
+        SnackBar(content: Text('${_saved.country.name} moved to $status.')),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not save the change. Please try again.')),
+      );
+    }
+  }
+
+  /// Not kaydetme (UPDATE). Sonuç SnackBar ile gösterilir.
+  Future<void> _saveNote(String note) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<TravelProvider>().updateNote(_saved.country.code, note);
+      messenger.showSnackBar(
+        SnackBar(content: Text(note.isEmpty ? 'Note cleared.' : 'Note saved.')),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not save the note. Please try again.')),
+      );
+    }
+  }
+
+  /// Silme (DELETE). Başarılıysa detay ekranı kapanır, SnackBar gösterilir.
+  Future<void> _removeCountry() async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final NavigatorState navigator = Navigator.of(context);
+    final String name = _saved.country.name;
+    try {
+      await context.read<TravelProvider>().removeCountry(_saved.country.code);
+      navigator.pop(); // detay ekranını kapat → My Countries
+      messenger.showSnackBar(
+        SnackBar(content: Text('$name was removed from My Countries.')),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not remove $name. Please try again.')),
+      );
+    }
+  }
+
+  /// Ziyaret tarihi: takvimden seçilir, TravelProvider ile kaydedilir.
+  Future<void> _pickVisitDate() async {
+    final DateTime now = DateTime.now();
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _saved.visitedOn ?? now,
+      firstDate: DateTime(1950),
+      lastDate: now,
+      helpText: 'When did you visit ${_saved.country.name}?',
+    );
+    if (picked == null || !mounted) return;
+    await _saveVisitDate(picked);
+  }
+
+  Future<void> _saveVisitDate(DateTime? date) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      await context
+          .read<TravelProvider>()
+          .updateVisitDate(_saved.country.code, date);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(date == null ? 'Visit date cleared.' : 'Visit date saved.'),
+        ),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not save the date. Please try again.')),
+      );
+    }
   }
 
   void _openNoteEditor() {
@@ -91,11 +165,7 @@ class _CountryDetailsScreenState extends State<CountryDetailsScreen> {
         countryName: _saved.country.name,
         status: _saved.status,
         initialNote: _saved.note,
-        onSave: (note) {
-          setState(() {
-            widget.travelData.updateNote(_saved.country.code, note);
-          });
-        },
+        onSave: _saveNote,
       ),
     );
   }
@@ -105,10 +175,7 @@ class _CountryDetailsScreenState extends State<CountryDetailsScreen> {
       context: context,
       builder: (dialogContext) => RemoveCountryDialog(
         countryName: _saved.country.name,
-        onRemove: () {
-          widget.travelData.removeCountry(_saved.country.code);
-          Navigator.pop(context); // detay ekranını kapat → My Countries
-        },
+        onRemove: _removeCountry,
       ),
     );
   }
@@ -121,6 +188,9 @@ class _CountryDetailsScreenState extends State<CountryDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Provider'ı dinle: durum ya da not değişince bu ekran yeniden çizilir.
+    context.watch<TravelProvider>();
+
     return Scaffold(
       // 1 · Geri oku (AppBar otomatik koyar) ve logo
       appBar: AppBar(
@@ -169,7 +239,9 @@ class _CountryDetailsScreenState extends State<CountryDetailsScreen> {
             ),
             const Divider(height: 32),
 
-            // 6 · Notlar (sadece Been ülkelerde)
+            // 6 · Ziyaret tarihi ve notlar (sadece Been ülkelerde)
+            if (_saved.isBeen) _buildVisitDate(),
+            if (_saved.isBeen) const SizedBox(height: 16),
             if (_saved.isBeen) _buildNotes(),
             if (_saved.isBeen) const Divider(height: 32),
 
@@ -301,6 +373,46 @@ class _CountryDetailsScreenState extends State<CountryDetailsScreen> {
               ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVisitDate() {
+    final DateTime? visitedOn = _saved.visitedOn;
+    return Row(
+      children: [
+        const Icon(Icons.event_outlined, color: AppColors.textDark),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Visit date',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textDark,
+                ),
+              ),
+              Text(
+                visitedOn == null ? 'Not set yet' : DateText.format(visitedOn),
+                style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+              ),
+            ],
+          ),
+        ),
+        if (visitedOn != null)
+          IconButton(
+            onPressed: () => _saveVisitDate(null),
+            tooltip: 'Clear date',
+            icon: const Icon(Icons.close, size: 18),
+            color: AppColors.textMuted,
+          ),
+        TextButton(
+          onPressed: _pickVisitDate,
+          child: Text(visitedOn == null ? 'Set date' : 'Change'),
         ),
       ],
     );

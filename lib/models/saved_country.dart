@@ -7,6 +7,7 @@ class SavedCountry {
   String status; // CountryStatus.been veya CountryStatus.wish
   String note; // sadece Been ülkelerde gösterilir (Screen 4)
   DateTime? noteUpdatedAt;
+  DateTime? visitedOn; // ziyaret tarihi (sadece Been ülkelerde, isteğe bağlı)
   final DateTime addedAt;
 
   SavedCountry({
@@ -14,6 +15,7 @@ class SavedCountry {
     required this.status,
     this.note = '',
     this.noteUpdatedAt,
+    this.visitedOn,
     DateTime? addedAt,
   }) : addedAt = addedAt ?? DateTime.now();
 
@@ -33,12 +35,14 @@ class SavedCountry {
     final String? status = _text(json['status']);
     final String? noteUpdatedAt = _text(json['noteUpdatedAt']);
     final String? addedAt = _text(json['addedAt']);
+    final String? visitedOn = _text(json['visitedOn']);
     return SavedCountry(
       country: country,
       status: status == CountryStatus.been ? CountryStatus.been : CountryStatus.wish,
       note: _text(json['note']) ?? '',
       noteUpdatedAt:
           noteUpdatedAt == null ? null : DateTime.tryParse(noteUpdatedAt),
+      visitedOn: visitedOn == null ? null : DateTime.tryParse(visitedOn),
       addedAt: addedAt == null ? null : DateTime.tryParse(addedAt),
     );
   }
@@ -53,6 +57,7 @@ class SavedCountry {
       'status': status,
       'note': note,
       'noteUpdatedAt': noteUpdatedAt?.toIso8601String(),
+      'visitedOn': visitedOn?.toIso8601String(),
       'addedAt': addedAt.toIso8601String(),
     };
   }
