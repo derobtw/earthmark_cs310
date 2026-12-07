@@ -10,7 +10,7 @@ Earthmark is a Flutter-based mobile application that helps users track and visua
 
 With Earthmark, users build a personal travel map by marking the countries they have already visited (*Been*) and the ones they hope to visit in the future (*Wish*).
 
-The application makes travel tracking easy, visual, and accessible through an interactive 2D world map, continent-based views, and personal travel notes. All data is stored locally on the device.
+The application makes travel tracking easy, visual, and accessible through an interactive 2D world map, continent-based views, and personal travel notes. All data is stored locally on the device; no account is needed.
 
 ## ✨ Features
 
@@ -34,14 +34,21 @@ The application makes travel tracking easy, visual, and accessible through an in
 ### 4. Continent-Based Views
 - Choose Africa, Asia, Europe, North America, South America, or Oceania from a dropdown.
 - The map focuses on the selected continent and keeps the same colors as the world map.
+- The selected continent is remembered between sessions (`shared_preferences`).
+- A list of the continent's countries shows each country's status; a saved country opens Country Details, an unsaved one can be added as *Been* or *Wish* directly from the list.
+- Home also shows **Progress by continent** (visited countries ÷ countries in each continent).
 
 ### 5. Personal Travel Notes
 - Add a short note (max. **200 characters**, with a live counter) to *Been* countries.
 - Edit or clear the note; the date of the last edit is shown.
+- Save the **visit date** of a *Been* country with a date picker (can be changed or cleared).
 
 ### 6. Local Data Storage
-- Country selections, statuses, notes, and note dates are saved on the device with `shared_preferences`.
-- Data is kept between application sessions; no account or cloud database is used.
+- Countries, statuses, notes and dates are saved on the device with `shared_preferences` (as JSON, converted with `fromJson` / `toJson`).
+- Full CRUD: add (Country Selection / Continents), read (all screens), update status, notes and visit date (Country Details), delete (My Countries / Country Details). Changes are kept after the app is closed.
+- The country dataset (195 countries) is read from `assets/data/countries.json` and converted with `Country.fromJson`.
+- User settings saved with `shared_preferences`: the *My Countries* filter (All / Been / Wish) and the selected continent.
+- Loading, empty and error states (with *Try again*) on every data screen; SnackBar messages after every save, update and delete.
 
 ---
 
@@ -49,10 +56,10 @@ The application makes travel tracking easy, visual, and accessible through an in
 
 | # | Screen | Main elements | File | Developer |
 |---|---|---|---|---|
-| 1 | Home / World Map | World map, zoom buttons, legend, statistic cards | `home_screen.dart` | Arda Kalyoncu |
+| 1 | Home / World Map | World map, zoom buttons, legend, statistic cards, progress by continent | `home_screen.dart` | Arda Kalyoncu |
 | 2 | Country Selection | Searchable country list, Been / Wish cards, validation, save dialog | `country_selection_screen.dart` | Nil Kadakal |
-| 3 | Continent Map | Continent dropdown, focused map, legend | `continent_map_screen.dart` | Arda Kalyoncu |
-| 4 | Country Details | Country image, Wikipedia link, status buttons, notes, remove | `country_details_screen.dart` | Nil Kadakal |
+| 3 | Continent Map | Continent dropdown (saved), focused map, legend, country list with quick add | `continent_map_screen.dart` | Arda Kalyoncu |
+| 4 | Country Details | Country image, Wikipedia link, status buttons, visit date, notes, remove | `country_details_screen.dart` | Nil Kadakal |
 | 5 | My Countries | Country cards, All / Been / Wish filter, search, summary strip | `my_countries_screen.dart` | Derin Alaçal |
 
 **Screen states:** inline validation errors (Screen 2), save confirmation dialog (Screen 2), remove confirmation dialog (Screens 4 and 5), and the note editor bottom sheet (Screen 4).
@@ -68,7 +75,8 @@ The application makes travel tracking easy, visual, and accessible through an in
 | Flutter | Mobile application development |
 | Dart | Programming language |
 | [countries_world_map](https://pub.dev/packages/countries_world_map) | 2D world map rendering and country coloring |
-| [shared_preferences](https://pub.dev/packages/shared_preferences) | Saving country selections and personal notes on the device |
+| [shared_preferences](https://pub.dev/packages/shared_preferences) | Saving the user's countries, notes and visit dates, and user settings, on the device |
+| [provider](https://pub.dev/packages/provider) | Shared app state (travel data, country dataset, settings) |
 | [url_launcher](https://pub.dev/packages/url_launcher) | Opening a country's Wikipedia page from Country Details |
 | Git & GitHub | Version control and team collaboration |
 
@@ -78,7 +86,7 @@ Earthmark uses the **[countries_world_map](https://pub.dev/packages/countries_wo
 
 The package provides a world map but no separate continent maps, so the continent views use the **same world map data** and zoom the view to the selected continent's area. This keeps colors and data identical on both screens.
 
-*No external map API, remote database, or user authentication is used.*
+*No external map API, remote database, or user authentication is used (login was not required for this project, as agreed with the course staff).*
 
 **Known limitations**
 - Seven very small countries (Andorra, Kiribati, Liechtenstein, Monaco, San Marino, Singapore, Vatican City) are not drawn by the map package. They can still be saved and are counted in the statistics.
@@ -101,22 +109,26 @@ The package provides a world map but no separate continent maps, so the continen
 
 ```
 lib/
-├── main.dart                     # App entry point, loads saved data
-├── data/                         # Country dataset (195) and TravelData (state + local storage)
-├── models/                       # Country, SavedCountry
+├── main.dart                     # App entry point, Providers
+├── models/                       # Country, SavedCountry (fromJson / toJson)
+├── services/                     # StorageService, SettingsService, CountryRepository
+├── providers/                    # TravelProvider, CountryProvider, SettingsProvider
 ├── navigation/                   # MainShell (bottom navigation), AppNavigator
-├── screens/                      # The five screens
+├── screens/                      # The five app screens
 ├── utils/                        # AppTheme / AppColors, search, continents, dates
-└── widgets/                      # Map, cards, dialogs, note editor, bottom navigation…
+└── widgets/                      # Map, cards, dialogs, state views…
 assets/images/                    # App logo
+assets/data/countries.json        # Country dataset (195 countries)
 test/                             # Unit tests
 ```
+
+**Data flow:** Screen → Provider (`context.watch` / `context.read`) → Service → `shared_preferences` / `assets`. Widgets never call SharedPreferences or rootBundle directly.
 
 ---
 
 ## 🚀 Getting Started
 
-**Requirements:** Flutter SDK (stable, 3.47 or newer) and Android Studio with the Flutter and Dart plugins.
+**Requirements:** Flutter SDK 3.47.5 (stable, Dart 3.13) or newer, and Android Studio with the Flutter and Dart plugins. The app was tested on an Android emulator.
 
 ```bash
 git clone https://github.com/derobtw/earthmark_cs310
@@ -140,11 +152,12 @@ flutter test
 
 ## 📌 Project Status
 
-*Status: In development — all five screens implemented*
+*Status: Step 3 — data and state management completed*
 
 - ✅ Step 1 – Project proposal
 - ✅ Step 2.1 – Wireframes and navigation flow (see `project_steps/`)
-- ✅ Implementation of all five screens, dialogs, maps, and local storage
+- ✅ Step 2.2 – Implementation of all five screens, dialogs, maps, and local storage
+- ✅ Step 3 – JSON models and dataset, CRUD with local storage, Provider, saved settings, loading / empty / error states
 
 ---
 
@@ -154,9 +167,9 @@ flutter test
 
 | Name | Student ID | Contribution |
 |---|---|---|
-| Derin Alaçal | 35835 | My Countries screen, country cards, app theme, bottom navigation, shared navigation |
-| Nil Kadakal | 33796 | Country Selection and Country Details screens, dialogs, note editor |
-| Arda Kalyoncu | 34043 | Home / World Map and Continent Map screens, map widget |
+| Derin Alaçal | 35835 | My Countries screen, country cards, app theme, bottom navigation · Step 3: JSON models, StorageService, TravelProvider, filter setting, state views |
+| Nil Kadakal | 33796 | Country Selection and Country Details screens, dialogs, note editor · Step 3: Country Selection and Details on Provider (create / update / delete), visit date, SnackBar feedback |
+| Arda Kalyoncu | 34043 | Home / World Map and Continent Map screens, map widget · Step 3: countries.json + CountryRepository + CountryProvider, Provider-based maps, progress by continent, saved continent, continent list with quick add, README |
 
 ---
 
