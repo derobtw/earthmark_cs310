@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'navigation/main_shell.dart';
+import 'providers/country_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/travel_provider.dart';
+import 'services/country_repository.dart';
 import 'services/settings_service.dart';
 import 'services/storage_service.dart';
 import 'utils/app_theme.dart';
@@ -28,6 +30,10 @@ class EarthmarkApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<SettingsProvider>(
           create: (_) => SettingsProvider(SettingsService())..load(),
+        ),
+        // Ülke veri seti (assets/data/countries.json, 195 ülke).
+        ChangeNotifierProvider<CountryProvider>(
+          create: (_) => CountryProvider(CountryRepository())..load(),
         ),
       ],
       child: MaterialApp(

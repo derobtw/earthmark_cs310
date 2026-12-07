@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:earthmark/models/country.dart';
 import 'package:earthmark/models/saved_country.dart';
 import 'package:earthmark/providers/travel_provider.dart';
+import 'package:earthmark/services/country_repository.dart';
 import 'package:earthmark/services/storage_service.dart';
 import 'package:earthmark/utils/country_status.dart';
 import 'package:earthmark/utils/search_utils.dart';
@@ -80,6 +81,14 @@ void main() {
     final TravelProvider third = TravelProvider(StorageService());
     await third.loadForUser('test-user');
     expect(third.totalCount, 0);
+  });
+
+  test('countries.json has 195 valid countries', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final List<Country> countries = await CountryRepository().loadCountries();
+    expect(countries.length, 195);
+    expect(countries.any((c) => c.code == 'TR' && c.name == 'Türkiye'), isTrue);
+    expect(countries.every((c) => c.flag.isNotEmpty), isTrue);
   });
 
   test('Visit date is saved in JSON and read back', () {

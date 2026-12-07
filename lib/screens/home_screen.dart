@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/country_provider.dart';
 import '../providers/travel_provider.dart';
-import '../data/country_list.dart';
 import '../navigation/app_navigator.dart';
 import '../utils/app_theme.dart';
 import '../utils/continents.dart';
@@ -35,7 +36,7 @@ class HomeScreen extends StatelessWidget {
     // Countries Visited = farklı Been ülke sayısı (Wish dahil değil).
     // World Explored = Been / veri setindeki ülke sayısı (195).
     final String explored =
-        '${travelData.worldPercent(allCountries.length).toStringAsFixed(1)}%';
+        '${travelData.worldPercent(context.watch<CountryProvider>().totalCount).toStringAsFixed(1)}%';
 
     return Scaffold(
       body: SafeArea(

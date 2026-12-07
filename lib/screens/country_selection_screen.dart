@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/country_list.dart';
 import '../models/country.dart';
 import '../models/saved_country.dart';
+import '../providers/country_provider.dart';
 import '../providers/travel_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/country_status.dart';
 import '../utils/search_utils.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/save_confirmation_dialog.dart';
+import '../widgets/state_views.dart';
 import 'country_details_screen.dart';
 
 /// SCREEN 2 · Country Selection (Add Country formu)
@@ -41,8 +42,8 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
     super.dispose();
   }
 
-  List<Country> get _filteredCountries {
-    return allCountries
+  List<Country> _filter(List<Country> all) {
+    return all
         .where((country) =>
             SearchUtils.matchesCountryName(country.name, _searchText))
         .toList();
@@ -135,7 +136,8 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
   Widget build(BuildContext context) {
     // Provider'ı dinle: listedeki "Been / Wish" etiketleri güncel kalsın.
     final TravelProvider travel = context.watch<TravelProvider>();
-    final List<Country> countries = _filteredCountries;
+    final CountryProvider countryData = context.watch<CountryProvider>();
+    final List<Country> countries = _filter(countryData.countries);
 
     return Scaffold(
       // 1 · AppBar geri okunu otomatik koyar; kaydetmeden geri döner.
@@ -197,7 +199,14 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
                   width: _showCountryError ? 1.5 : 1,
                 ),
               ),
-              child: countries.isEmpty
+              child: countryData.isLoading
+                  ? const LoadingView(message: 'Loading countries...')
+                  : countryData.hasError
+                  ? ErrorView(
+                      message: countryData.errorMessage ?? 'Error',
+                      onRetry: countryData.load,
+                    )
+                  : countries.isEmpty
                   ? const Center(
                       child: Text(
                         'No countries found',
