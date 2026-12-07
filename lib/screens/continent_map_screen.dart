@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/travel_data.dart';
+import '../providers/travel_provider.dart';
 import '../navigation/app_navigator.dart';
 import '../utils/app_theme.dart';
 import '../utils/continents.dart';
@@ -11,7 +11,7 @@ import '../widgets/travel_map.dart';
 /// Bir kıtayı seçip haritada o kıtaya odaklanma. Renkler ve veri dünya
 /// haritasıyla aynı. Alt menü MainShell'de.
 class ContinentMapScreen extends StatefulWidget {
-  final TravelData travelData;
+  final TravelProvider travelData;
   final void Function(int tabIndex) onTabSelected;
 
   const ContinentMapScreen({

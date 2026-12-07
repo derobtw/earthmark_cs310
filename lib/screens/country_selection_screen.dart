@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/country_list.dart';
-import '../data/travel_data.dart';
+import '../providers/travel_provider.dart';
 import '../models/country.dart';
 import '../models/saved_country.dart';
 import '../utils/app_theme.dart';
@@ -15,7 +15,7 @@ import 'country_details_screen.dart';
 /// Kullanıcı listeden bir ülke ve bir durum (Been/Wish) seçip kaydeder.
 /// Screen 1, 3 ve 5'teki "+ Add Country" butonları bu ekranı açar.
 class CountrySelectionScreen extends StatefulWidget {
-  final TravelData travelData;
+  final TravelProvider travelData;
   final void Function(int tabIndex) onTabSelected;
 
   const CountrySelectionScreen({
@@ -54,7 +54,7 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
   bool get _showCountryError => _triedToSave && _selectedCountry == null;
   bool get _showStatusError => _triedToSave && _selectedStatus == null;
 
-  void _saveCountry() {
+  Future<void> _saveCountry() async {
     setState(() {
       _triedToSave = true;
     });
@@ -68,7 +68,8 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
     }
 
     final String? previousStatus =
-        widget.travelData.saveCountry(country, status);
+        await widget.travelData.saveCountry(country, status);
+    if (!mounted) return;
     _showSavedDialog(country, status, previousStatus);
   }
 

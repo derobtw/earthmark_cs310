@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../data/travel_data.dart';
+import '../providers/travel_provider.dart';
+import '../data/country_list.dart';
 import '../navigation/app_navigator.dart';
 import '../utils/app_theme.dart';
 import '../utils/continents.dart';
@@ -13,7 +14,7 @@ import '../widgets/travel_map.dart';
 /// Açılış ekranı: dünya haritası, renk açıklaması ve iki istatistik kartı.
 /// Alt menü MainShell'de.
 class HomeScreen extends StatelessWidget {
-  final TravelData travelData;
+  final TravelProvider travelData;
   final void Function(int tabIndex) onTabSelected;
 
   const HomeScreen({
@@ -34,7 +35,8 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // Countries Visited = farklı Been ülke sayısı (Wish dahil değil).
     // World Explored = Been / veri setindeki ülke sayısı (195).
-    final String explored = '${travelData.worldPercent.toStringAsFixed(1)}%';
+    final String explored =
+        '${travelData.worldPercent(allCountries.length).toStringAsFixed(1)}%';
 
     return Scaffold(
       body: SafeArea(

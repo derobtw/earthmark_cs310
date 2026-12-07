@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../data/travel_data.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/travel_provider.dart';
 import '../screens/continent_map_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/my_countries_screen.dart';
@@ -10,12 +12,10 @@ import '../widgets/app_bottom_nav.dart';
 ///
 /// IndexedStack sayesinde sekmeler arasında geçince her sekmenin durumu
 /// korunur (ör. My Countries'teki arama, seçili kıta).
-/// TravelData'yı dinler: veri hangi ekranda değişirse değişsin setState ile
-/// bütün sekmeler yeniden çizilir (harita renkleri, istatistikler, liste).
+/// Veri TravelProvider'da (Provider). Ekranlar onu kendileri dinler;
+/// veri değişince ilgili bütün ekranlar kendiliğinden yeniden çizilir.
 class MainShell extends StatefulWidget {
-  final TravelData travelData;
-
-  const MainShell({super.key, required this.travelData});
+  const MainShell({super.key});
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -23,23 +23,6 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tabIndex = AppBottomNav.worldTab;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.travelData.addListener(_onDataChanged);
-  }
-
-  @override
-  void dispose() {
-    widget.travelData.removeListener(_onDataChanged);
-    super.dispose();
-  }
-
-  void _onDataChanged() {
-    if (!mounted) return;
-    setState(() {});
-  }
 
   /// Sekme değiştirir. Alt ekranlara (Screen 2, 4) da verilir; oradan
   /// "Done" ya da alt menü ile istenen sekmeye dönülür.
@@ -51,22 +34,22 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Harita ekranları henüz veriyi parametreyle alıyor.
+    final TravelProvider travel = context.watch<TravelProvider>();
+
     return Scaffold(
       body: IndexedStack(
         index: _tabIndex,
         children: [
           HomeScreen(
-            travelData: widget.travelData,
+            travelData: travel,
             onTabSelected: _selectTab,
           ),
           ContinentMapScreen(
-            travelData: widget.travelData,
+            travelData: travel,
             onTabSelected: _selectTab,
           ),
-          MyCountriesScreen(
-            travelData: widget.travelData,
-            onTabSelected: _selectTab,
-          ),
+          MyCountriesScreen(onTabSelected: _selectTab),
         ],
       ),
       bottomNavigationBar: AppBottomNav(

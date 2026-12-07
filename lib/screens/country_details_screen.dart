@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../data/travel_data.dart';
+import '../providers/travel_provider.dart';
 import '../models/saved_country.dart';
 import '../utils/app_theme.dart';
 import '../utils/country_status.dart';
@@ -15,7 +15,7 @@ import '../widgets/remove_country_dialog.dart';
 /// Kayıtlı bir ülkenin detayı: fotoğraf, durum (Been/Wish) değiştirme,
 /// kısa not (sadece Been) ve listeden çıkarma.
 class CountryDetailsScreen extends StatefulWidget {
-  final TravelData travelData;
+  final TravelProvider travelData;
   final SavedCountry savedCountry;
   final void Function(int tabIndex) onTabSelected;
 

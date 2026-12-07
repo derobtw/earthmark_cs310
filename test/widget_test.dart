@@ -1,17 +1,47 @@
-// Earthmark için basit testler: arama kuralı ve veri mantığı.
+// Earthmark için basit testler: modeller, JSON dönüşümü, arama ve veri mantığı.
 // Çalıştırmak için: flutter test
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:earthmark/data/country_list.dart';
-import 'package:earthmark/data/travel_data.dart';
 import 'package:earthmark/models/country.dart';
+import 'package:earthmark/models/saved_country.dart';
+import 'package:earthmark/providers/travel_provider.dart';
+import 'package:earthmark/services/storage_service.dart';
 import 'package:earthmark/utils/country_status.dart';
 import 'package:earthmark/utils/search_utils.dart';
 
+const Country spain =
+    Country(code: 'ES', name: 'Spain', continent: 'Europe', flag: '🇪🇸');
+const Country japan =
+    Country(code: 'JP', name: 'Japan', continent: 'Asia', flag: '🇯🇵');
+
 void main() {
-  test('Dataset has 195 countries', () {
-    expect(allCountries.length, 195);
+  test('Country JSON with missing fields does not crash', () {
+    final Country country = Country.fromJson({'code': 'de'});
+    expect(country.code, 'DE');
+    expect(country.name, 'DE');
+    expect(country.continent, 'Unknown');
+    expect(country.flag, '🇩🇪');
+  });
+
+  test('Country JSON with wrong types does not crash', () {
+    final Country c = Country.fromJson({'code': 'fr', 'name': 42, 'continent': null});
+    expect(c.code, 'FR');
+    expect(c.name, 'FR');
+    expect(c.continent, 'Unknown');
+  });
+
+  test('SavedCountry survives a JSON round trip', () {
+    final SavedCountry original =
+        SavedCountry(country: spain, status: CountryStatus.been, note: 'Tapas');
+    final SavedCountry? copy = SavedCountry.fromJson(original.toJson());
+    expect(copy?.country.code, 'ES');
+    expect(copy?.status, CountryStatus.been);
+    expect(copy?.note, 'Tapas');
+  });
+
+  test('SavedCountry without a country is skipped', () {
+    expect(SavedCountry.fromJson({'status': 'Been'}), isNull);
   });
 
   test('Search matches the start of a word and special letters', () {
@@ -21,29 +51,34 @@ void main() {
     expect(SearchUtils.matchesCountryName('Türkiye', 'turkiye'), isTrue);
   });
 
-  test('A country is never in both lists', () {
+  test('A country is never in both lists', () async {
     SharedPreferences.setMockInitialValues({});
-    final TravelData data = TravelData();
-    final Country spain = findCountryByCode('ES')!;
+    final TravelProvider travel = TravelProvider(StorageService());
+    await travel.loadForUser('test-user');
 
-    data.saveCountry(spain, CountryStatus.wish);
-    data.saveCountry(spain, CountryStatus.been);
+    await travel.saveCountry(spain, CountryStatus.wish);
+    await travel.saveCountry(spain, CountryStatus.been);
 
-    expect(data.totalCount, 1);
-    expect(data.beenCount, 1);
-    expect(data.wishCount, 0);
+    expect(travel.totalCount, 1);
+    expect(travel.beenCount, 1);
+    expect(travel.wishCount, 0);
   });
 
-  test('Removing a country clears it', () {
+  test('Saved countries are still there after reloading', () async {
     SharedPreferences.setMockInitialValues({});
-    final TravelData data = TravelData();
-    final Country japan = findCountryByCode('JP')!;
+    final TravelProvider first = TravelProvider(StorageService());
+    await first.loadForUser('test-user');
+    await first.saveCountry(japan, CountryStatus.been);
+    await first.updateNote('JP', 'Cherry blossoms!');
 
-    data.saveCountry(japan, CountryStatus.been);
-    data.updateNote('JP', 'Cherry blossoms!');
-    data.removeCountry('JP');
+    final TravelProvider second = TravelProvider(StorageService());
+    await second.loadForUser('test-user');
+    expect(second.totalCount, 1);
+    expect(second.findSaved('JP')?.note, 'Cherry blossoms!');
 
-    expect(data.totalCount, 0);
-    expect(data.findSaved('JP'), isNull);
+    await second.removeCountry('JP');
+    final TravelProvider third = TravelProvider(StorageService());
+    await third.loadForUser('test-user');
+    expect(third.totalCount, 0);
   });
 }

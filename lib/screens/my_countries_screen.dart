@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../data/travel_data.dart';
 import '../models/saved_country.dart';
 import '../navigation/app_navigator.dart';
+import '../providers/travel_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/country_status.dart';
 import '../utils/search_utils.dart';
@@ -15,14 +16,9 @@ import '../widgets/remove_country_dialog.dart';
 /// Kaydedilen bütün ülkeler kart halinde. Filtre (All/Been/Wish), arama,
 /// ülke ekleme ve silme bu ekranda. Alt menü MainShell'de.
 class MyCountriesScreen extends StatefulWidget {
-  final TravelData travelData;
   final void Function(int tabIndex) onTabSelected;
 
-  const MyCountriesScreen({
-    super.key,
-    required this.travelData,
-    required this.onTabSelected,
-  });
+  const MyCountriesScreen({super.key, required this.onTabSelected});
 
   @override
   State<MyCountriesScreen> createState() => _MyCountriesScreenState();
@@ -43,8 +39,8 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
   }
 
   /// Seçili filtreye ve arama metnine uyan ülkeler.
-  List<SavedCountry> get _visibleCountries {
-    return widget.travelData.savedCountries.where((saved) {
+  List<SavedCountry> _visibleCountries(TravelProvider travel) {
+    return travel.savedCountries.where((saved) {
       final bool matchesFilter = _filter == _all || saved.status == _filter;
       final bool matchesSearch =
           SearchUtils.matchesCountryName(saved.country.name, _searchText);
@@ -53,11 +49,11 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
   }
 
   void _openAddCountry() {
-    // Dönüşte ayrıca setState gerekmiyor: veri değişince MainShell
-    // bütün sekmeleri yeniden çiziyor.
+    // Dönüşte setState gerekmiyor: yeni ülke TravelProvider'a eklenince
+    // bu ekran (context.watch) kendiliğinden yenilenir.
     AppNavigator.openAddCountry(
       context,
-      travelData: widget.travelData,
+      travelData: context.read<TravelProvider>(),
       onTabSelected: widget.onTabSelected,
     );
   }
@@ -66,7 +62,7 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
   void _openDetails(SavedCountry saved, {bool openNoteEditor = false}) {
     AppNavigator.openCountryDetails(
       context,
-      travelData: widget.travelData,
+      travelData: context.read<TravelProvider>(),
       savedCountry: saved,
       onTabSelected: widget.onTabSelected,
       openNoteEditor: openNoteEditor,
@@ -79,9 +75,7 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
       builder: (dialogContext) => RemoveCountryDialog(
         countryName: saved.country.name,
         onRemove: () {
-          setState(() {
-            widget.travelData.removeCountry(saved.country.code);
-          });
+          context.read<TravelProvider>().removeCountry(saved.country.code);
         },
       ),
     );
@@ -96,8 +90,9 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final TravelData data = widget.travelData;
-    final List<SavedCountry> countries = _visibleCountries;
+    // Provider'ı dinle: liste, sayılar ve özet veri değişince yenilenir.
+    final TravelProvider data = context.watch<TravelProvider>();
+    final List<SavedCountry> countries = _visibleCountries(data);
 
     return Scaffold(
       body: SafeArea(

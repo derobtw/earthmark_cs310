@@ -2,7 +2,7 @@ import 'package:countries_world_map/countries_world_map.dart';
 import 'package:countries_world_map/data/maps/world_map.dart';
 import 'package:flutter/material.dart';
 
-import '../data/travel_data.dart';
+import '../providers/travel_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/continents.dart';
 
@@ -15,7 +15,7 @@ import '../utils/continents.dart';
 /// Kıta değişince yeni bir harita oluşsun diye kullanırken
 /// key: ValueKey(kıtaAdı) verilmeli.
 class TravelMap extends StatefulWidget {
-  final TravelData travelData;
+  final TravelProvider travelData;
   final String label;
   final Rect focusArea;
   final double height;
