@@ -7,6 +7,7 @@ import 'package:earthmark/models/country.dart';
 import 'package:earthmark/models/saved_country.dart';
 import 'package:earthmark/providers/travel_provider.dart';
 import 'package:earthmark/services/country_repository.dart';
+import 'package:earthmark/services/settings_service.dart';
 import 'package:earthmark/services/storage_service.dart';
 import 'package:earthmark/utils/country_status.dart';
 import 'package:earthmark/utils/search_utils.dart';
@@ -89,6 +90,14 @@ void main() {
     expect(countries.length, 195);
     expect(countries.any((c) => c.code == 'TR' && c.name == 'Türkiye'), isTrue);
     expect(countries.every((c) => c.flag.isNotEmpty), isTrue);
+  });
+
+  test('Selected continent is remembered with SharedPreferences', () async {
+    SharedPreferences.setMockInitialValues({});
+    final SettingsService service = SettingsService();
+    expect(await service.loadSelectedContinent(), 'Europe');
+    await service.saveSelectedContinent('Asia');
+    expect(await SettingsService().loadSelectedContinent(), 'Asia');
   });
 
   test('Visit date is saved in JSON and read back', () {

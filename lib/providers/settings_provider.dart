@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../services/settings_service.dart';
+import '../utils/continents.dart';
 
 /// Kullanıcı ayarları (Provider ile paylaşılır).
 /// Değer değişince hem ekran güncellenir hem cihaza kaydedilir.
@@ -14,10 +15,16 @@ class SettingsProvider extends ChangeNotifier {
   /// My Countries ekranında seçili filtre: 'All', 'Been' ya da 'Wish'.
   String get myCountriesFilter => _myCountriesFilter;
 
+  String _selectedContinent = Continents.europe;
+
+  /// Continents ekranında seçili kıta (uygulama yeniden açılınca hatırlanır).
+  String get selectedContinent => _selectedContinent;
+
   /// Uygulama açılırken kayıtlı ayarları yükler.
   Future<void> load() async {
     try {
       _myCountriesFilter = await _service.loadMyCountriesFilter();
+      _selectedContinent = await _service.loadSelectedContinent();
     } catch (error) {
       debugPrint('Could not load settings: $error');
     }
@@ -32,6 +39,17 @@ class SettingsProvider extends ChangeNotifier {
       await _service.saveMyCountriesFilter(filter);
     } catch (error) {
       debugPrint('Could not save the filter: $error');
+    }
+  }
+
+  Future<void> setSelectedContinent(String continent) async {
+    if (continent == _selectedContinent) return;
+    _selectedContinent = continent;
+    notifyListeners();
+    try {
+      await _service.saveSelectedContinent(continent);
+    } catch (error) {
+      debugPrint('Could not save the continent: $error');
     }
   }
 }
