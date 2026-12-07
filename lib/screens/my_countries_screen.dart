@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../models/saved_country.dart';
 import '../navigation/app_navigator.dart';
+import '../providers/settings_provider.dart';
 import '../providers/travel_provider.dart';
+import '../services/settings_service.dart';
 import '../utils/app_theme.dart';
 import '../utils/country_status.dart';
 import '../utils/search_utils.dart';
@@ -11,6 +13,7 @@ import '../widgets/add_country_button.dart';
 import '../widgets/app_logo_header.dart';
 import '../widgets/country_card.dart';
 import '../widgets/remove_country_dialog.dart';
+import '../widgets/state_views.dart';
 
 /// SCREEN 5 · My Countries
 /// Kaydedilen bütün ülkeler kart halinde. Filtre (All/Been/Wish), arama,
@@ -27,9 +30,9 @@ class MyCountriesScreen extends StatefulWidget {
 class _MyCountriesScreenState extends State<MyCountriesScreen> {
   final TextEditingController _searchController = TextEditingController();
 
-  // Filtre değerleri: 'All', CountryStatus.been, CountryStatus.wish
-  static const String _all = 'All';
-  String _filter = _all;
+  // Filtre (All / Been / Wish) SettingsProvider'da: Shared Preferences ile
+  // saklandığı için uygulama yeniden açılınca son seçilen filtre geri gelir.
+  static const String _all = SettingsService.filterAll;
   String _searchText = '';
 
   @override
@@ -39,9 +42,9 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
   }
 
   /// Seçili filtreye ve arama metnine uyan ülkeler.
-  List<SavedCountry> _visibleCountries(TravelProvider travel) {
+  List<SavedCountry> _visibleCountries(TravelProvider travel, String filter) {
     return travel.savedCountries.where((saved) {
-      final bool matchesFilter = _filter == _all || saved.status == _filter;
+      final bool matchesFilter = filter == _all || saved.status == filter;
       final bool matchesSearch =
           SearchUtils.matchesCountryName(saved.country.name, _searchText);
       return matchesFilter && matchesSearch;
@@ -74,11 +77,29 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
       context: context,
       builder: (dialogContext) => RemoveCountryDialog(
         countryName: saved.country.name,
-        onRemove: () {
-          context.read<TravelProvider>().removeCountry(saved.country.code);
-        },
+        onRemove: () => _removeCountry(saved),
       ),
     );
+  }
+
+  /// Silme: TravelProvider → StorageService (cihaz). Sonuç SnackBar ile.
+  Future<void> _removeCountry(SavedCountry saved) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String name = saved.country.name;
+    try {
+      await context.read<TravelProvider>().removeCountry(saved.country.code);
+      messenger.showSnackBar(
+        SnackBar(content: Text('$name was removed from My Countries.')),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not remove $name. Please try again.')),
+      );
+    }
+  }
+
+  void _setFilter(String filter) {
+    context.read<SettingsProvider>().setMyCountriesFilter(filter);
   }
 
   void _clearSearch() {
@@ -92,7 +113,8 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
   Widget build(BuildContext context) {
     // Provider'ı dinle: liste, sayılar ve özet veri değişince yenilenir.
     final TravelProvider data = context.watch<TravelProvider>();
-    final List<SavedCountry> countries = _visibleCountries(data);
+    final String filter = context.watch<SettingsProvider>().myCountriesFilter;
+    final List<SavedCountry> countries = _visibleCountries(data, filter);
 
     return Scaffold(
       body: SafeArea(
@@ -128,24 +150,24 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
                   Expanded(
                     child: _FilterTab(
                       label: 'All (${data.totalCount})',
-                      selected: _filter == _all,
-                      onTap: () => setState(() => _filter = _all),
+                      selected: filter == _all,
+                      onTap: () => _setFilter(_all),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _FilterTab(
                       label: 'Been (${data.beenCount})',
-                      selected: _filter == CountryStatus.been,
-                      onTap: () => setState(() => _filter = CountryStatus.been),
+                      selected: filter == CountryStatus.been,
+                      onTap: () => _setFilter(CountryStatus.been),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _FilterTab(
                       label: 'Wish (${data.wishCount})',
-                      selected: _filter == CountryStatus.wish,
-                      onTap: () => setState(() => _filter = CountryStatus.wish),
+                      selected: filter == CountryStatus.wish,
+                      onTap: () => _setFilter(CountryStatus.wish),
                     ),
                   ),
                 ],
@@ -180,9 +202,21 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
               const SizedBox(height: 12),
 
               // 4-5 · Ülke kartları (liste kayar, özet şeridi altta sabit kalır)
+              // Üç durum: yükleniyor, hata, veri yok.
               Expanded(
-                child: countries.isEmpty
-                    ? _EmptyState(hasAnyCountry: data.totalCount > 0)
+                child: data.isLoading
+                    ? const LoadingView(message: 'Loading your countries...')
+                    : data.hasError
+                    ? ErrorView(
+                        message: data.errorMessage ?? 'Something went wrong.',
+                        onRetry: data.retry,
+                      )
+                    : countries.isEmpty
+                    ? EmptyView(
+                        message: data.totalCount > 0
+                            ? 'No countries match your search.'
+                            : 'No countries yet.\nTap "+ Add Country" to start your map.',
+                      )
                     : ListView.separated(
                         itemCount: countries.length,
                         separatorBuilder: (context, index) =>
@@ -332,26 +366,6 @@ class _SummaryItem extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-/// Liste boşken gösterilen mesaj.
-class _EmptyState extends StatelessWidget {
-  final bool hasAnyCountry;
-
-  const _EmptyState({required this.hasAnyCountry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        hasAnyCountry
-            ? 'No countries match your search.'
-            : 'No countries yet.\nTap "+ Add Country" to start your map.',
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.textMuted),
-      ),
     );
   }
 }

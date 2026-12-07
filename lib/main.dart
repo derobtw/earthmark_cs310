@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'navigation/main_shell.dart';
+import 'providers/settings_provider.dart';
 import 'providers/travel_provider.dart';
+import 'services/settings_service.dart';
 import 'services/storage_service.dart';
 import 'utils/app_theme.dart';
 
@@ -23,6 +25,9 @@ class EarthmarkApp extends StatelessWidget {
         ChangeNotifierProvider<TravelProvider>(
           create: (_) => TravelProvider(StorageService())
             ..loadForUser(TravelProvider.localUserId),
+        ),
+        ChangeNotifierProvider<SettingsProvider>(
+          create: (_) => SettingsProvider(SettingsService())..load(),
         ),
       ],
       child: MaterialApp(
