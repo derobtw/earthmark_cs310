@@ -26,7 +26,6 @@ class HomeScreen extends StatelessWidget {
   void _openAddCountry(BuildContext context) {
     AppNavigator.openAddCountry(
       context,
-      travelData: travelData,
       onTabSelected: onTabSelected,
     );
   }

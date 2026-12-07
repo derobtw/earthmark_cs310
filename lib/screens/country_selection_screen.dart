@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../data/country_list.dart';
-import '../providers/travel_provider.dart';
 import '../models/country.dart';
 import '../models/saved_country.dart';
+import '../providers/travel_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/country_status.dart';
 import '../utils/search_utils.dart';
@@ -14,15 +15,11 @@ import 'country_details_screen.dart';
 /// SCREEN 2 · Country Selection (Add Country formu)
 /// Kullanıcı listeden bir ülke ve bir durum (Been/Wish) seçip kaydeder.
 /// Screen 1, 3 ve 5'teki "+ Add Country" butonları bu ekranı açar.
+/// Kayıt TravelProvider'a yapılır (CREATE / UPDATE → StorageService → cihaz).
 class CountrySelectionScreen extends StatefulWidget {
-  final TravelProvider travelData;
   final void Function(int tabIndex) onTabSelected;
 
-  const CountrySelectionScreen({
-    super.key,
-    required this.travelData,
-    required this.onTabSelected,
-  });
+  const CountrySelectionScreen({super.key, required this.onTabSelected});
 
   @override
   State<CountrySelectionScreen> createState() => _CountrySelectionScreenState();
@@ -67,8 +64,17 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
       return; // Geçersiz form: kullanıcı ekranda kalır, hatalar görünür.
     }
 
-    final String? previousStatus =
-        await widget.travelData.saveCountry(country, status);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final String? previousStatus;
+    try {
+      previousStatus =
+          await context.read<TravelProvider>().saveCountry(country, status);
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not save ${country.name}. Please try again.')),
+      );
+      return;
+    }
     if (!mounted) return;
     _showSavedDialog(country, status, previousStatus);
   }
@@ -97,7 +103,8 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
         },
         onAddNote: () {
           // Formun yerine Screen 4'ü aç ve not editörünü göster.
-          final SavedCountry? saved = widget.travelData.findSaved(country.code);
+          final SavedCountry? saved =
+              context.read<TravelProvider>().findSaved(country.code);
           if (saved == null) {
             Navigator.pop(context);
             return;
@@ -106,7 +113,7 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
             context,
             MaterialPageRoute<void>(
               builder: (context) => CountryDetailsScreen(
-                travelData: widget.travelData,
+                travelData: context.read<TravelProvider>(),
                 savedCountry: saved,
                 onTabSelected: widget.onTabSelected,
                 openNoteEditor: true,
@@ -127,6 +134,8 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Provider'ı dinle: listedeki "Been / Wish" etiketleri güncel kalsın.
+    final TravelProvider travel = context.watch<TravelProvider>();
     final List<Country> countries = _filteredCountries;
 
     return Scaffold(
@@ -206,7 +215,7 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
                           country: country,
                           isSelected: _selectedCountry?.code == country.code,
                           currentStatus:
-                              widget.travelData.statusOf(country.code),
+                              travel.statusOf(country.code),
                           onTap: () {
                             setState(() {
                               _selectedCountry = country;

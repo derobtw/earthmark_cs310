@@ -56,7 +56,6 @@ class _MyCountriesScreenState extends State<MyCountriesScreen> {
     // bu ekran (context.watch) kendiliğinden yenilenir.
     AppNavigator.openAddCountry(
       context,
-      travelData: context.read<TravelProvider>(),
       onTabSelected: widget.onTabSelected,
     );
   }

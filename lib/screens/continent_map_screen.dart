@@ -30,7 +30,6 @@ class _ContinentMapScreenState extends State<ContinentMapScreen> {
   void _openAddCountry() {
     AppNavigator.openAddCountry(
       context,
-      travelData: widget.travelData,
       onTabSelected: widget.onTabSelected,
     );
   }

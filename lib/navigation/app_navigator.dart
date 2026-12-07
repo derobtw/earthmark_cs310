@@ -12,14 +12,12 @@ class AppNavigator {
   /// "+ Add Country" butonları (Screen 1, 3, 5) → Screen 2.
   static void openAddCountry(
     BuildContext context, {
-    required TravelProvider travelData,
     required void Function(int tabIndex) onTabSelected,
   }) {
     Navigator.push(
       context,
       MaterialPageRoute<void>(
         builder: (context) => CountrySelectionScreen(
-          travelData: travelData,
           onTabSelected: onTabSelected,
         ),
       ),
