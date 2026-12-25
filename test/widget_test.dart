@@ -1,5 +1,6 @@
 // Earthmark için basit testler: modeller, JSON dönüşümü, arama ve veri mantığı.
 // Çalıştırmak için: flutter test
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -122,5 +123,54 @@ void main() {
     final SavedCountry? back = SavedCountry.fromJson(saved.toJson());
     expect(back?.visitedOn, DateTime(2024, 7, 15));
     expect(SavedCountry.fromJson({'country': spain.toJson()})?.visitedOn, isNull);
+  });
+
+  // ------------------------------------------------ Hive veritabanı (Step 5)
+
+  test('Broken saved records are skipped instead of crashing', () async {
+    SharedPreferences.setMockInitialValues({});
+    final Box<String> box = await Hive.openBox<String>('saved_countries_test-user');
+    await box.put('ES', jsonEncode(SavedCountry(country: spain, status: CountryStatus.been).toJson()));
+    await box.put('XX', 'this is not json');
+    await box.put('YY', jsonEncode({'status': 'Been'})); // ülkesi yok
+
+    final TravelProvider travel = TravelProvider(StorageService());
+    await travel.loadForUser('test-user');
+
+    expect(travel.hasError, isFalse);
+    expect(travel.totalCount, 1);
+    expect(travel.findSaved('ES'), isNotNull);
+    expect(box.containsKey('XX'), isFalse); // bozuk kayıt temizlendi
+  });
+
+  test('Step 3 data in SharedPreferences is moved into Hive', () async {
+    final String oldList = jsonEncode([
+      SavedCountry(country: japan, status: CountryStatus.wish, note: 'Kyoto').toJson(),
+    ]);
+    SharedPreferences.setMockInitialValues({'saved_countries_test-user': oldList});
+
+    final TravelProvider travel = TravelProvider(StorageService());
+    await travel.loadForUser('test-user');
+
+    expect(travel.totalCount, 1);
+    expect(travel.findSaved('JP')?.note, 'Kyoto');
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('saved_countries_test-user'), isNull);
+  });
+
+  test('Each change writes only its own record to Hive', () async {
+    SharedPreferences.setMockInitialValues({});
+    final TravelProvider travel = TravelProvider(StorageService());
+    await travel.loadForUser('test-user');
+    await travel.saveCountry(spain, CountryStatus.been);
+    await travel.saveCountry(japan, CountryStatus.wish);
+    await travel.updateVisitDate('ES', DateTime(2025, 5, 1));
+    await travel.removeCountry('JP');
+
+    final Box<String> box = Hive.box<String>('saved_countries_test-user');
+    expect(box.keys.toList(), ['ES']);
+    final SavedCountry? stored =
+        SavedCountry.fromJson(jsonDecode(box.get('ES')!) as Map<String, dynamic>);
+    expect(stored?.visitedOn, DateTime(2025, 5, 1));
   });
 }
