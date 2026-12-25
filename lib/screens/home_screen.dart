@@ -162,9 +162,7 @@ class _MapAndStats extends StatelessWidget {
         for (final continent in Continents.all)
           _ContinentProgress(
             continent: continent,
-            been: travel.savedCountries
-                .where((s) => s.isBeen && s.country.continent == continent)
-                .length,
+            been: travel.beenCountIn(continent),
             total: countryData.countriesIn(continent).length,
           ),
       ],

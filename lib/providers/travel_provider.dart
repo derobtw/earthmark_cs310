@@ -47,6 +47,12 @@ class TravelProvider extends ChangeNotifier {
     return beenCount / totalCountries * 100;
   }
 
+  /// Bir kıtada gidilen (Been) ülke sayısı. Home'daki kıta ilerlemesi
+  /// bu sayıyı kıtadaki toplam ülke sayısına böler.
+  int beenCountIn(String continent) => _saved
+      .where((saved) => saved.isBeen && saved.country.continent == continent)
+      .length;
+
   SavedCountry? findSaved(String code) {
     for (final saved in _saved) {
       if (saved.country.code == code) {
