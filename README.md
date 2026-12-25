@@ -43,11 +43,14 @@ The application makes travel tracking easy, visual, and accessible through an in
 - Edit or clear the note; the date of the last edit is shown.
 - Save the **visit date** of a *Been* country with a date picker (can be changed or cleared).
 
-### 6. Local Data Storage
-- Countries, statuses, notes and dates are saved on the device with `shared_preferences` (as JSON, converted with `fromJson` / `toJson`).
+### 6. Local Data Storage and Offline Use
+- Countries, statuses, notes and dates are saved in a local **Hive** database: one record per country (key = country code, value = JSON from `toJson`). Only the changed record is written on every add, update or delete.
+- Data saved by older versions in `shared_preferences` is moved into Hive automatically on first launch.
+- Broken or empty saved records are skipped and cleaned up; the app shows an empty list instead of crashing.
+- All data lives on the device, so every core feature works **without an internet connection**. Only the large flag image and the Wikipedia link on *Country Details* need the internet; offline, the app shows a short message instead.
 - Full CRUD: add (Country Selection / Continents), read (all screens), update status, notes and visit date (Country Details), delete (My Countries / Country Details). Changes are kept after the app is closed.
 - The country dataset (195 countries) is read from `assets/data/countries.json` and converted with `Country.fromJson`.
-- User settings saved with `shared_preferences`: the *My Countries* filter (All / Been / Wish) and the selected continent.
+- Small settings saved with `shared_preferences`: the *My Countries* filter (All / Been / Wish), the selected continent and the **last opened tab** (the app reopens where you left it).
 - Loading, empty and error states (with *Try again*) on every data screen; SnackBar messages after every save, update and delete.
 
 ---
@@ -75,7 +78,8 @@ The application makes travel tracking easy, visual, and accessible through an in
 | Flutter | Mobile application development |
 | Dart | Programming language |
 | [countries_world_map](https://pub.dev/packages/countries_world_map) | 2D world map rendering and country coloring |
-| [shared_preferences](https://pub.dev/packages/shared_preferences) | Saving the user's countries, notes and visit dates, and user settings, on the device |
+| [hive](https://pub.dev/packages/hive) / [hive_flutter](https://pub.dev/packages/hive_flutter) | Local database for the user's countries, notes and visit dates |
+| [shared_preferences](https://pub.dev/packages/shared_preferences) | Small settings: filter, selected continent, last tab |
 | [provider](https://pub.dev/packages/provider) | Shared app state (travel data, country dataset, settings) |
 | [url_launcher](https://pub.dev/packages/url_launcher) | Opening a country's Wikipedia page from Country Details |
 | Git & GitHub | Version control and team collaboration |
@@ -122,7 +126,7 @@ assets/data/countries.json        # Country dataset (195 countries)
 test/                             # Unit tests
 ```
 
-**Data flow:** Screen → Provider (`context.watch` / `context.read`) → Service → `shared_preferences` / `assets`. Widgets never call SharedPreferences or rootBundle directly.
+**Data flow:** Screen → Provider (`context.watch` / `context.read`) → Service → Hive / `shared_preferences` / `assets`. Widgets never call Hive, SharedPreferences or rootBundle directly.
 
 ---
 
@@ -133,12 +137,13 @@ test/                             # Unit tests
 ```bash
 git clone https://github.com/derobtw/earthmark_cs310
 cd earthmark_cs310
-flutter create . --project-name earthmark --org com.example
 flutter pub get
 flutter run
 ```
 
-`flutter create .` generates the platform build files (Gradle etc.) that are not stored in this repository; it does not overwrite the existing source code, logo, or app icons.
+**Data source setup:** none. The app needs no account, API key or server: the country list is bundled in `assets/data/countries.json` and the user's data is stored on the device (Hive + Shared Preferences). Hive is started in `main()` with `Hive.initFlutter()`.
+
+**Release APK:** `flutter build apk --release` (output: `build/app/outputs/flutter-apk/app-release.apk`). The APK is also published under GitHub **Releases** (tag `v1.0`).
 
 On **Windows**, enable *Developer Mode* first (`start ms-settings:developers`); Flutter plugins need it.
 
@@ -148,16 +153,28 @@ Run the tests with:
 flutter test
 ```
 
+The tests (in `test/`) use a temporary Hive folder, mocked Shared Preferences and fake services, so they need no device and no internet:
+- `widget_test.dart` – unit tests: JSON conversion with missing or wrong fields, search, Provider logic, saving and reloading, Hive (broken records, moving old data, one record per change), saved settings.
+- `screens_test.dart` – widget tests: empty *My Countries* message, form errors on *Add Country*.
+- `home_test.dart` – continent progress logic and the *Progress by continent* section on Home.
+
+## 🐞 Known Bugs
+
+- The large flag image on *Country Details* is loaded from the internet (flagcdn.com) and is not cached; offline, a placeholder with the flag emoji is shown.
+- Each country has exactly one continent in `countries.json` (e.g. Türkiye is listed under Asia, Russia under Europe).
+
 ---
 
 ## 📌 Project Status
 
-*Status: Step 3 — data and state management completed*
+*Status: Step 5 — final version (persistence, tests, release build)*
 
 - ✅ Step 1 – Project proposal
 - ✅ Step 2.1 – Wireframes and navigation flow (see `project_steps/`)
 - ✅ Step 2.2 – Implementation of all five screens, dialogs, maps, and local storage
 - ✅ Step 3 – JSON models and dataset, CRUD with local storage, Provider, saved settings, loading / empty / error states
+- ✅ Step 4 – Demo video
+- ✅ Step 5 – Hive database, last tab saved, offline behaviour, bug fixes, unit and widget tests, release APK (v1.0)
 
 ---
 
@@ -167,9 +184,9 @@ flutter test
 
 | Name | Student ID | Contribution |
 |---|---|---|
-| Derin Alaçal | 35835 | My Countries screen, country cards, app theme, bottom navigation · Step 3: JSON models, StorageService, TravelProvider, filter setting, state views |
-| Nil Kadakal | 33796 | Country Selection and Country Details screens, dialogs, note editor · Step 3: Country Selection and Details on Provider (create / update / delete), visit date, SnackBar feedback |
-| Arda Kalyoncu | 34043 | Home / World Map and Continent Map screens, map widget · Step 3: countries.json + CountryRepository + CountryProvider, Provider-based maps, progress by continent, saved continent, continent list with quick add, README |
+| Derin Alaçal | 35835 | My Countries screen, country cards, app theme, bottom navigation · Step 3: JSON models, StorageService, TravelProvider, filter setting, state views · Step 5: Hive database, moving old data, broken-data handling, Hive tests |
+| Nil Kadakal | 33796 | Country Selection and Country Details screens, dialogs, note editor · Step 3: Country Selection and Details on Provider (create / update / delete), visit date, SnackBar feedback · Step 5: last tab saved, double-save fix, offline flag image, widget tests |
+| Arda Kalyoncu | 34043 | Home / World Map and Continent Map screens, map widget · Step 3: countries.json + CountryRepository + CountryProvider, Provider-based maps, progress by continent, saved continent, continent list with quick add, README · Step 5: Android build files, app name / icon / permissions, quick-add fix, code cleanup, tests, release APK, README (coordinator) |
 
 ---
 
