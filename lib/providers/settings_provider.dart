@@ -20,11 +20,18 @@ class SettingsProvider extends ChangeNotifier {
   /// Continents ekranında seçili kıta (uygulama yeniden açılınca hatırlanır).
   String get selectedContinent => _selectedContinent;
 
+  int _lastTab = 0;
+
+  /// Alt menüde açık olan sekme (0 World, 1 Continents, 2 My Countries).
+  /// Uygulama yeniden açılınca aynı sekmeden devam edilir.
+  int get lastTab => _lastTab;
+
   /// Uygulama açılırken kayıtlı ayarları yükler.
   Future<void> load() async {
     try {
       _myCountriesFilter = await _service.loadMyCountriesFilter();
       _selectedContinent = await _service.loadSelectedContinent();
+      _lastTab = await _service.loadLastTab();
     } catch (error) {
       debugPrint('Could not load settings: $error');
     }
@@ -39,6 +46,17 @@ class SettingsProvider extends ChangeNotifier {
       await _service.saveMyCountriesFilter(filter);
     } catch (error) {
       debugPrint('Could not save the filter: $error');
+    }
+  }
+
+  Future<void> setLastTab(int tab) async {
+    if (tab == _lastTab || tab < 0 || tab >= SettingsService.tabCount) return;
+    _lastTab = tab;
+    notifyListeners();
+    try {
+      await _service.saveLastTab(tab);
+    } catch (error) {
+      debugPrint('Could not save the tab: $error');
     }
   }
 

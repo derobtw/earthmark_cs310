@@ -7,6 +7,10 @@ import '../utils/continents.dart';
 class SettingsService {
   static const String _filterKey = 'my_countries_filter';
   static const String _continentKey = 'selected_continent';
+  static const String _lastTabKey = 'last_tab';
+
+  /// Alt menüdeki sekme sayısı (World, Continents, My Countries).
+  static const int tabCount = 3;
 
   /// My Countries filtresi için geçerli değerler.
   static const String filterAll = 'All';
@@ -36,5 +40,18 @@ class SettingsService {
   Future<void> saveSelectedContinent(String continent) async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString(_continentKey, continent);
+  }
+
+  /// Uygulama kapanırken açık olan sekme; yoksa ya da geçersizse 0 (World).
+  Future<int> loadLastTab() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final int? value = prefs.getInt(_lastTabKey);
+    if (value == null || value < 0 || value >= tabCount) return 0;
+    return value;
+  }
+
+  Future<void> saveLastTab(int tab) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_lastTabKey, tab);
   }
 }
