@@ -1,6 +1,9 @@
 // Earthmark için basit testler: modeller, JSON dönüşümü, arama ve veri mantığı.
 // Çalıştırmak için: flutter test
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:earthmark/models/country.dart';
@@ -18,6 +21,16 @@ const Country japan =
     Country(code: 'JP', name: 'Japan', continent: 'Asia', flag: '🇯🇵');
 
 void main() {
+  // Her test boş bir Hive veritabanıyla (geçici klasörde) başlar.
+  setUp(() async {
+    final Directory dir = await Directory.systemTemp.createTemp('earthmark_');
+    Hive.init(dir.path);
+  });
+
+  tearDown(() async {
+    await Hive.deleteFromDisk();
+  });
+
   test('Country JSON with missing fields does not crash', () {
     final Country country = Country.fromJson({'code': 'de'});
     expect(country.code, 'DE');

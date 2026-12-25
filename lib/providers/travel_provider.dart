@@ -7,11 +7,12 @@ import '../utils/country_status.dart';
 
 /// Kullanıcının ülkelerini tutan ortak durum (Provider ile paylaşılır).
 ///
-/// Ekranlar veriyi buradan okur (context.watch<TravelProvider>()) ve
-/// değişiklikleri buradan yapar (context.read<TravelProvider>()). Her
+/// Ekranlar veriyi buradan okur (`context.watch<TravelProvider>()`) ve
+/// değişiklikleri buradan yapar (`context.read<TravelProvider>()`). Her
 /// değişiklikten sonra notifyListeners() çağrılır; bu provider'ı dinleyen
 /// bütün ekranlar (harita, istatistikler, liste) kendiliğinden güncellenir.
-/// Kalıcı kayıt StorageService üzerinden yapılır.
+/// Kalıcı kayıt StorageService üzerinden Hive veritabanına yapılır; her
+/// değişiklikte sadece değişen ülkenin kaydı yazılır ya da silinir.
 class TravelProvider extends ChangeNotifier {
   /// Giriş sistemi eklenene kadar bütün veriler bu kullanıcıya kaydedilir.
   static const String localUserId = 'local';
@@ -97,14 +98,17 @@ class TravelProvider extends ChangeNotifier {
   Future<String?> saveCountry(Country country, String status) async {
     final SavedCountry? existing = findSaved(country.code);
     String? previousStatus;
+    final SavedCountry saved;
     if (existing == null) {
-      _saved.add(SavedCountry(country: country, status: status));
+      saved = SavedCountry(country: country, status: status);
+      _saved.add(saved);
     } else {
       previousStatus = existing.status;
       existing.status = status;
+      saved = existing;
     }
     notifyListeners();
-    await _persist();
+    await _storage.putCountry(_requireUser(), saved);
     return previousStatus;
   }
 
@@ -115,7 +119,7 @@ class TravelProvider extends ChangeNotifier {
     saved.note = note;
     saved.noteUpdatedAt = DateTime.now();
     notifyListeners();
-    await _persist();
+    await _storage.putCountry(_requireUser(), saved);
   }
 
   /// Ziyaret tarihini kaydeder; null verilirse tarih silinir.
@@ -124,7 +128,7 @@ class TravelProvider extends ChangeNotifier {
     if (saved == null) return;
     saved.visitedOn = date;
     notifyListeners();
-    await _persist();
+    await _storage.putCountry(_requireUser(), saved);
   }
 
   // ---------------------------------------------------------------- silme
@@ -133,14 +137,15 @@ class TravelProvider extends ChangeNotifier {
   Future<void> removeCountry(String code) async {
     _saved.removeWhere((saved) => saved.country.code == code);
     notifyListeners();
-    await _persist();
+    await _storage.deleteCountry(_requireUser(), code);
   }
 
-  Future<void> _persist() async {
+  /// Kayıtların ait olduğu kullanıcı; henüz yüklenmediyse hata fırlatır.
+  String _requireUser() {
     final String? id = _userId;
     if (id == null) {
       throw StateError('No user is loaded.');
     }
-    await _storage.saveCountries(id, _saved);
+    return id;
   }
 }

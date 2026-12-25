@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 
 import 'navigation/main_shell.dart';
@@ -10,8 +11,10 @@ import 'services/settings_service.dart';
 import 'services/storage_service.dart';
 import 'utils/app_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Hive veritabanını uygulamanın kendi klasöründe başlatır.
+  await Hive.initFlutter();
   runApp(const EarthmarkApp());
 }
 
