@@ -30,6 +30,9 @@ class ContinentMapScreen extends StatefulWidget {
 }
 
 class _ContinentMapScreenState extends State<ContinentMapScreen> {
+  // Hızlı ekleme menüsü açıkken ya da kayıt sürerken true. Listeye art arda
+  // dokununca aynı menünün iki kez açılmasını engeller.
+  bool _isQuickAdding = false;
 
   void _openAddCountry() {
     AppNavigator.openAddCountry(
@@ -49,6 +52,16 @@ class _ContinentMapScreenState extends State<ContinentMapScreen> {
   /// Kayıtlı olmayan ülke: alttan açılan menüden Been ya da Wish seçilir,
   /// TravelProvider'a kaydedilir (CREATE) ve sonuç SnackBar ile gösterilir.
   Future<void> _quickAdd(Country country) async {
+    if (_isQuickAdding) return;
+    _isQuickAdding = true;
+    try {
+      await _showQuickAddSheet(country);
+    } finally {
+      _isQuickAdding = false;
+    }
+  }
+
+  Future<void> _showQuickAddSheet(Country country) async {
     final String? status = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -57,9 +70,11 @@ class _ContinentMapScreenState extends State<ContinentMapScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              // Uzun ülke isimleri kenara yapışmasın, ortalı alt satıra geçsin.
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
                 '${country.flag}  Add ${country.name}',
+                textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,

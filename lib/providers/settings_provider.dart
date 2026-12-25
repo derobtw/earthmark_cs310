@@ -32,8 +32,8 @@ class SettingsProvider extends ChangeNotifier {
       _myCountriesFilter = await _service.loadMyCountriesFilter();
       _selectedContinent = await _service.loadSelectedContinent();
       _lastTab = await _service.loadLastTab();
-    } catch (error) {
-      debugPrint('Could not load settings: $error');
+    } catch (_) {
+      // Okunamazsa varsayılan ayarlarla devam edilir.
     }
     notifyListeners();
   }
@@ -44,8 +44,8 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _service.saveMyCountriesFilter(filter);
-    } catch (error) {
-      debugPrint('Could not save the filter: $error');
+    } catch (_) {
+      // Kaydedilemezse filtre sadece bu oturumda geçerli olur.
     }
   }
 
@@ -55,8 +55,8 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _service.saveLastTab(tab);
-    } catch (error) {
-      debugPrint('Could not save the tab: $error');
+    } catch (_) {
+      // Kaydedilemezse sekme sadece bu oturumda geçerli olur.
     }
   }
 
@@ -66,8 +66,8 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await _service.saveSelectedContinent(continent);
-    } catch (error) {
-      debugPrint('Could not save the continent: $error');
+    } catch (_) {
+      // Kaydedilemezse kıta sadece bu oturumda geçerli olur.
     }
   }
 }

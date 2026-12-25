@@ -73,8 +73,7 @@ class TravelProvider extends ChangeNotifier {
       final List<SavedCountry> loaded = await _storage.loadCountries(userId);
       if (_userId != userId) return; // bu arada kullanıcı değiştiyse
       _saved = loaded;
-    } catch (error) {
-      debugPrint('Could not load saved countries: $error');
+    } catch (_) {
       _saved = [];
       _errorMessage = 'Your countries could not be loaded.';
     }

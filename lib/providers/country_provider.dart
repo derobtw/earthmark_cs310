@@ -29,8 +29,7 @@ class CountryProvider extends ChangeNotifier {
     notifyListeners();
     try {
       _countries = await _repository.loadCountries();
-    } catch (error) {
-      debugPrint('Could not load countries.json: $error');
+    } catch (_) {
       _countries = [];
       _errorMessage = 'The country list could not be loaded.';
     }
