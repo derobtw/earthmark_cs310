@@ -36,6 +36,10 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
   // Hata mesajları sadece kullanıcı bir kere Save'e bastıktan sonra görünür.
   bool _triedToSave = false;
 
+  // Kayıt sürerken true: Save butonuna art arda basınca ülke iki kez
+  // kaydedilmesin ve iki onay penceresi açılmasın.
+  bool _isSaving = false;
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -53,6 +57,7 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
   bool get _showStatusError => _triedToSave && _selectedStatus == null;
 
   Future<void> _saveCountry() async {
+    if (_isSaving) return;
     setState(() {
       _triedToSave = true;
     });
@@ -66,15 +71,24 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
     }
 
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    final String? previousStatus;
+    final TravelProvider travel = context.read<TravelProvider>();
+    setState(() {
+      _isSaving = true;
+    });
+    String? previousStatus;
     try {
-      previousStatus =
-          await context.read<TravelProvider>().saveCountry(country, status);
+      previousStatus = await travel.saveCountry(country, status);
     } catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text('Could not save ${country.name}. Please try again.')),
       );
       return;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
     }
     if (!mounted) return;
     _showSavedDialog(country, status, previousStatus);
@@ -296,7 +310,7 @@ class _CountrySelectionScreenState extends State<CountrySelectionScreen> {
               width: double.infinity,
               height: 52,
               child: ElevatedButton(
-                onPressed: _saveCountry,
+                onPressed: _isSaving ? null : _saveCountry,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,

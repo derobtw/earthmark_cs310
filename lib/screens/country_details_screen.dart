@@ -69,7 +69,11 @@ class _CountryDetailsScreenState extends State<CountryDetailsScreen> {
     }
     if (!opened) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not open the link.')),
+        const SnackBar(
+          content: Text(
+            'Could not open the link. Please check your internet connection.',
+          ),
+        ),
       );
     }
   }
@@ -292,14 +296,42 @@ class _CountryDetailsScreenState extends State<CountryDetailsScreen> {
               child: Image.network(
                 _photoUrl,
                 fit: BoxFit.cover,
-                // İnternet yoksa ya da görsel yüklenemezse gri kutu göster.
+                // Yüklenirken boş alan yerine küçük bir gösterge.
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
+                  return Container(
+                    color: AppColors.mapUnselected,
+                    alignment: Alignment.center,
+                    child: const SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    ),
+                  );
+                },
+                // İnternet yoksa: uygulamanın geri kalanı çalışmaya devam eder,
+                // sadece büyük bayrak görseli yerine açıklama gösterilir.
                 errorBuilder: (context, error, stackTrace) => Container(
                   color: AppColors.mapUnselected,
                   alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.image_not_supported_outlined,
-                    color: AppColors.textMuted,
-                    size: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _saved.country.flag,
+                        style: const TextStyle(fontSize: 56),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Flag image needs an internet connection.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
